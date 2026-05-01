@@ -3,7 +3,8 @@
  * Giao diện: Chọn Skill → Form → Tiến trình → Tải kết quả
  */
 
-const API = '';
+// API URL: đọc từ localStorage (cho Vercel hybrid), fallback rỗng (cho localhost)
+let API = localStorage.getItem('pcvt_api_url') || '';
 let currentTaskId = null;
 let pollInterval = null;
 let uploadedFiles = [];
@@ -18,10 +19,11 @@ const views = {
 
 // ── Init ────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  checkAI();
   setupListeners();
+  checkAI();
   loadDashboard();
-  setInterval(loadDashboard, 5000); // Refresh mỗi 5s
+  setInterval(checkAI, 30000);
+  setInterval(loadDashboard, 10000);
 });
 
 // ── Navigation ──────────────────────────
@@ -50,6 +52,56 @@ function setupListeners() {
   // New task
   $('#new-task-btn')?.addEventListener('click', () => showView('skills'));
   $('#retry-btn')?.addEventListener('click', () => showView('form'));
+
+  // ── Settings Modal ──
+  const modal = $('#settings-modal');
+  const urlInput = $('#settings-api-url');
+  if (modal) {
+    // Load saved URL
+    urlInput.value = API || '';
+
+    $('#settings-btn').addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      urlInput.value = API || '';
+    });
+    $('#settings-close').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    // Test connection
+    $('#settings-test').addEventListener('click', async () => {
+      const url = urlInput.value.trim().replace(/\/+$/, '');
+      const status = $('#settings-status');
+      if (!url) { status.className = 'settings-status err'; status.textContent = '⚠️ Nhập URL trước'; return; }
+      status.className = 'settings-status'; status.style.display = 'block';
+      status.textContent = '⏳ Đang kiểm tra...'; status.style.color = 'var(--text-secondary)';
+      try {
+        const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          status.className = 'settings-status ok';
+          status.textContent = `✅ Kết nối OK! Server: ${url}`;
+        } else {
+          status.className = 'settings-status err';
+          status.textContent = '❌ Server phản hồi không đúng';
+        }
+      } catch (err) {
+        status.className = 'settings-status err';
+        status.textContent = `❌ Không kết nối được: ${err.message}`;
+      }
+    });
+
+    // Save
+    $('#settings-save').addEventListener('click', () => {
+      const url = urlInput.value.trim().replace(/\/+$/, '');
+      API = url;
+      localStorage.setItem('pcvt_api_url', url);
+      modal.classList.add('hidden');
+      toast(`💾 Đã lưu API: ${url || '(localhost)'}`, 'success');
+      checkAI();
+    });
+  }
 }
 
 // ── AI Health Check ─────────────────────

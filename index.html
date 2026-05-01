@@ -21,12 +21,35 @@
       </div>
     </div>
     <div class="header-right">
+      <button id="settings-btn" class="settings-btn" title="Cài đặt kết nối">⚙️</button>
       <span id="ai-status" class="ai-badge">
         <span class="status-dot"></span>
         <span>Đang kiểm tra...</span>
       </span>
     </div>
   </header>
+
+  <!-- ═══ SETTINGS MODAL ═══ -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ Cài đặt kết nối Backend</h3>
+        <button id="settings-close" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">Nhập URL tunnel (cloudflared) từ máy trạm PCVT để kết nối backend.</p>
+        <div class="form-group">
+          <label class="form-label">API URL</label>
+          <input class="form-input" id="settings-api-url" placeholder="https://xxx.trycloudflare.com">
+        </div>
+        <div id="settings-status" class="settings-status"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="settings-test">🔍 Test kết nối</button>
+        <button class="btn btn-primary" id="settings-save">💾 Lưu</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ═══ MAIN: 3 Views ═══ -->
   <main class="app-main">
