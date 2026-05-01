@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PCVT Bot — Trợ lý AI Điện lực Vũng Tàu</title>
+  <meta name="description" content="Hệ thống tự động hóa nghiệp vụ cho Công ty Điện lực Vũng Tàu">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=7">
+</head>
+<body>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="logo">⚡</span>
+      <div>
+        <h1 class="header-title">PCVT Bot</h1>
+        <p class="header-sub">Công ty Điện lực Vũng Tàu</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="settings-btn" class="settings-btn" title="Cài đặt kết nối">⚙️</button>
+      <span id="ai-status" class="ai-badge">
+        <span class="status-dot"></span>
+        <span>Đang kiểm tra...</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ═══ SETTINGS MODAL ═══ -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ Cài đặt kết nối</h2>
+        <button class="modal-close" id="settings-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Địa chỉ Server (API URL)</label>
+          <input class="form-input" id="input-api-url" placeholder="https://xxx.trycloudflare.com">
+          <p class="form-hint">
+            Copy link tunnel từ cửa sổ <code>start.bat</code> trên máy chủ.<br>
+            VD: <code>https://abc-xyz.trycloudflare.com</code>
+          </p>
+        </div>
+        <div class="connection-status" id="connection-status">
+          <span class="status-indicator" id="conn-indicator">⚪</span>
+          <span id="conn-text">Chưa kết nối</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="test-conn-btn">🔍 Kiểm tra kết nối</button>
+        <button class="btn btn-primary" id="save-api-btn">💾 Lưu & Kết nối</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN: 3 Views ═══ -->
+  <main class="app-main">
+
+    <!-- VIEW 1: Chọn Skill -->
+    <section id="view-skills" class="view active">
+      <div class="section-header">
+        <h2>🛠️ Công cụ</h2>
+        <p>Chọn công cụ cần sử dụng</p>
+      </div>
+      <div class="skills-grid" id="skills-grid">
+        <button class="skill-tile" data-skill="ppt-master" id="skill-ppt-master">
+          <div class="tile-icon">📊</div>
+          <div class="tile-body">
+            <h3>Tạo báo cáo PPT</h3>
+            <p>Upload file Word/PDF → nhận file PowerPoint hoàn chỉnh</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+        <button class="skill-tile" data-skill="phan-tich-kd" id="skill-phan-tich-kd">
+          <div class="tile-icon">📈</div>
+          <div class="tile-body">
+            <h3>Phân tích KD</h3>
+            <p>Phân tích dữ liệu khách hàng, sản lượng điện</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+        <button class="skill-tile" data-skill="lap-pakt" id="skill-lap-pakt">
+          <div class="tile-icon">⚡</div>
+          <div class="tile-body">
+            <h3>Lập PAKT</h3>
+            <p>Phương án kỹ thuật công trình điện (15 loại PA)</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+        <button class="skill-tile" data-skill="soan-van-ban" id="skill-soan-van-ban">
+          <div class="tile-icon">📝</div>
+          <div class="tile-body">
+            <h3>Soạn văn bản</h3>
+            <p>Công văn, tờ trình, email hành chính EVN</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+        <button class="skill-tile" data-skill="audit-xet-thau" id="skill-audit-xet-thau">
+          <div class="tile-icon">🏗️</div>
+          <div class="tile-body">
+            <h3>Audit xét thầu</h3>
+            <p>Đánh giá kỹ thuật HSDT (TCXL, Tư vấn, Mua sắm)</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+        <button class="skill-tile" data-skill="tao-so-do" id="skill-tao-so-do">
+          <div class="tile-icon">🎨</div>
+          <div class="tile-body">
+            <h3>Tạo sơ đồ</h3>
+            <p>Sơ đồ kỹ thuật, quy trình, tổ chức (13 loại)</p>
+          </div>
+          <div class="tile-badge">Sẵn sàng</div>
+        </button>
+      </div>
+
+      <!-- Dashboard -->
+      <div class="dashboard" id="dashboard">
+        <div class="dash-cards">
+          <div class="dash-card">
+            <div class="dash-value" id="dash-running">0</div>
+            <div class="dash-label">Đang chạy</div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-value" id="dash-queued">0</div>
+            <div class="dash-label">Đang chờ</div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-value" id="dash-done">0</div>
+            <div class="dash-label">Hoàn tất</div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-value" id="dash-wait">—</div>
+            <div class="dash-label">Chờ ước tính</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task History -->
+      <div class="history-section">
+        <h3>📋 Lịch sử tác vụ</h3>
+        <div id="task-history" class="task-history">
+          <p class="text-muted">Chưa có tác vụ nào</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Form tạo task -->
+    <section id="view-form" class="view">
+      <button class="back-btn" id="back-to-skills">← Quay lại</button>
+      <div class="form-card">
+        <div class="form-header">
+          <span class="form-icon" id="form-icon">📊</span>
+          <h2 id="form-title">Tạo báo cáo PPT</h2>
+        </div>
+
+        <div class="form-body" id="form-body">
+          <!-- Dynamic form fields rendered by JS -->
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary btn-lg" id="submit-btn">
+            🚀 Bắt đầu tạo PPT
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Theo dõi tiến trình -->
+    <section id="view-progress" class="view">
+      <button class="back-btn" id="back-to-form">← Tạo mới</button>
+      <div class="progress-card">
+        <div class="progress-header">
+          <h2 id="progress-title">📊 Đang xử lý...</h2>
+          <span class="progress-percent" id="progress-percent">0%</span>
+        </div>
+
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="steps-list" id="steps-list"></div>
+
+        <!-- Kết quả -->
+        <div id="result-section" class="result-section hidden">
+          <div class="result-icon">✅</div>
+          <h3>Hoàn tất!</h3>
+          <p id="result-info"></p>
+          <div class="result-actions">
+            <a class="btn btn-primary btn-lg" id="download-btn" href="#" download>
+              📥 Tải xuống
+            </a>
+            <button class="btn btn-secondary" id="new-task-btn">
+              📋 Tạo tiếp
+            </button>
+          </div>
+        </div>
+
+        <!-- Lỗi -->
+        <div id="error-section" class="error-section hidden">
+          <div class="error-icon">❌</div>
+          <h3>Có lỗi xảy ra</h3>
+          <p id="error-message"></p>
+          <button class="btn btn-secondary" id="retry-btn">🔄 Thử lại</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    PCVT Bot v3.0 — Công ty Điện lực Vũng Tàu
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/app.js?v=7"></script>
+</body>
+</html>
