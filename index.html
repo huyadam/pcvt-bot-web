@@ -21,42 +21,12 @@
       </div>
     </div>
     <div class="header-right">
-      <button id="settings-btn" class="settings-btn" title="Cài đặt kết nối">⚙️</button>
       <span id="ai-status" class="ai-badge">
         <span class="status-dot"></span>
         <span>Đang kiểm tra...</span>
       </span>
     </div>
   </header>
-
-  <!-- ═══ SETTINGS MODAL ═══ -->
-  <div id="settings-modal" class="modal hidden">
-    <div class="modal-overlay"></div>
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>⚙️ Cài đặt kết nối</h2>
-        <button class="modal-close" id="settings-close">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">Địa chỉ Server (API URL)</label>
-          <input class="form-input" id="input-api-url" placeholder="https://xxx.trycloudflare.com">
-          <p class="form-hint">
-            Copy link tunnel từ cửa sổ <code>start.bat</code> trên máy chủ.<br>
-            VD: <code>https://abc-xyz.trycloudflare.com</code>
-          </p>
-        </div>
-        <div class="connection-status" id="connection-status">
-          <span class="status-indicator" id="conn-indicator">⚪</span>
-          <span id="conn-text">Chưa kết nối</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="test-conn-btn">🔍 Kiểm tra kết nối</button>
-        <button class="btn btn-primary" id="save-api-btn">💾 Lưu & Kết nối</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ═══ MAIN: 3 Views ═══ -->
   <main class="app-main">
@@ -68,6 +38,7 @@
         <p>Chọn công cụ cần sử dụng</p>
       </div>
       <div class="skills-grid" id="skills-grid">
+        <!-- PPT-Master -->
         <button class="skill-tile" data-skill="ppt-master" id="skill-ppt-master">
           <div class="tile-icon">📊</div>
           <div class="tile-body">
@@ -76,6 +47,7 @@
           </div>
           <div class="tile-badge">Sẵn sàng</div>
         </button>
+        <!-- All skills active -->
         <button class="skill-tile" data-skill="phan-tich-kd" id="skill-phan-tich-kd">
           <div class="tile-icon">📈</div>
           <div class="tile-body">
@@ -118,7 +90,7 @@
         </button>
       </div>
 
-      <!-- Dashboard -->
+      <!-- ═══ Status Dashboard ═══ -->
       <div class="dashboard" id="dashboard">
         <div class="dash-cards">
           <div class="dash-card">
@@ -140,7 +112,7 @@
         </div>
       </div>
 
-      <!-- Task History -->
+      <!-- ═══ Task History ═══ -->
       <div class="history-section">
         <h3>📋 Lịch sử tác vụ</h3>
         <div id="task-history" class="task-history">
@@ -183,7 +155,9 @@
           <div class="progress-bar" id="progress-bar"></div>
         </div>
 
-        <div class="steps-list" id="steps-list"></div>
+        <div class="steps-list" id="steps-list">
+          <!-- Steps render bằng JS -->
+        </div>
 
         <!-- Kết quả -->
         <div id="result-section" class="result-section hidden">
@@ -214,7 +188,7 @@
 
   <!-- Footer -->
   <footer class="app-footer">
-    PCVT Bot v3.0 — Công ty Điện lực Vũng Tàu
+    PCVT Bot v2.0 — Công ty Điện lực Vũng Tàu
   </footer>
 
   <!-- Toast -->

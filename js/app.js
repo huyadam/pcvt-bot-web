@@ -1,19 +1,9 @@
 /**
- * PCVT Bot v3 — Frontend Application (Vercel Edition)
- * Hybrid: Frontend trên Vercel + Backend local qua tunnel
+ * PCVT Bot v2 — Frontend Application
+ * Giao diện: Chọn Skill → Form → Tiến trình → Tải kết quả
  */
 
-// ── API URL Management ──────────────────
-function getApiUrl() {
-  // Nếu chạy local (localhost) → gọi trực tiếp
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-    return location.origin;
-  }
-  // Nếu chạy trên Vercel → lấy từ localStorage
-  return localStorage.getItem('pcvt_api_url') || '';
-}
-
-let API = getApiUrl();
+const API = '';
 let currentTaskId = null;
 let pollInterval = null;
 let uploadedFiles = [];
@@ -28,81 +18,11 @@ const views = {
 
 // ── Init ────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  setupListeners();
-  setupSettings();
-
-  if (!API && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    // Lần đầu trên Vercel → mở settings
-    openSettings();
-    updateConnectionUI('warn', '⚠️ Chưa cấu hình server. Click ⚙️ để kết nối.');
-  } else {
-    checkAI();
-    loadDashboard();
-  }
-  setInterval(loadDashboard, 5000);
-});
-
-// ── Settings Modal ──────────────────────
-function setupSettings() {
-  const modal = $('#settings-modal');
-  const overlay = modal?.querySelector('.modal-overlay');
-
-  $('#settings-btn')?.addEventListener('click', openSettings);
-  $('#settings-close')?.addEventListener('click', closeSettings);
-  overlay?.addEventListener('click', closeSettings);
-  $('#test-conn-btn')?.addEventListener('click', testConnection);
-  $('#save-api-btn')?.addEventListener('click', saveApiUrl);
-
-  // Pre-fill
-  const input = $('#input-api-url');
-  if (input) input.value = localStorage.getItem('pcvt_api_url') || '';
-}
-
-function openSettings() {
-  $('#settings-modal')?.classList.remove('hidden');
-  const input = $('#input-api-url');
-  if (input) input.value = API || localStorage.getItem('pcvt_api_url') || '';
-}
-
-function closeSettings() {
-  $('#settings-modal')?.classList.add('hidden');
-}
-
-async function testConnection() {
-  const url = $('#input-api-url')?.value?.trim().replace(/\/+$/, '');
-  if (!url) { updateConnectionUI('error', '❌ Nhập địa chỉ server'); return; }
-
-  updateConnectionUI('loading', '🔄 Đang kiểm tra...');
-  try {
-    const res = await fetch(`${url}/api/chat/health`, { signal: AbortSignal.timeout(5000) });
-    const data = await res.json();
-    if (data.ai === 'connected') {
-      updateConnectionUI('success', `✅ Kết nối OK — AI: ${data.model || 'Sẵn sàng'}`);
-    } else {
-      updateConnectionUI('warn', '⚠️ Server OK nhưng AI chưa sẵn sàng');
-    }
-  } catch (err) {
-    updateConnectionUI('error', `❌ Không kết nối được: ${err.message}`);
-  }
-}
-
-function saveApiUrl() {
-  const url = $('#input-api-url')?.value?.trim().replace(/\/+$/, '');
-  if (!url) { updateConnectionUI('error', '❌ Nhập địa chỉ server'); return; }
-  localStorage.setItem('pcvt_api_url', url);
-  API = url;
-  closeSettings();
   checkAI();
+  setupListeners();
   loadDashboard();
-  toast('Đã lưu kết nối server!', 'success');
-}
-
-function updateConnectionUI(type, text) {
-  const indicator = $('#conn-indicator');
-  const connText = $('#conn-text');
-  if (indicator) indicator.textContent = { loading: '🔄', success: '🟢', error: '🔴', warn: '🟡' }[type] || '⚪';
-  if (connText) connText.textContent = text;
-}
+  setInterval(loadDashboard, 5000); // Refresh mỗi 5s
+});
 
 // ── Navigation ──────────────────────────
 function showView(name) {
@@ -114,10 +34,7 @@ function showView(name) {
 function setupListeners() {
   // Skill tiles
   document.querySelectorAll('.skill-tile:not(.disabled)').forEach(tile => {
-    tile.addEventListener('click', () => {
-      if (!API) { openSettings(); toast('Cấu hình server trước khi sử dụng', 'error'); return; }
-      openSkillForm(tile.dataset.skill);
-    });
+    tile.addEventListener('click', () => openSkillForm(tile.dataset.skill));
   });
 
   // Back buttons
@@ -188,6 +105,7 @@ const SKILL_FORMS = {
   },
   'audit-xet-thau': {
     icon: '🏗️', title: 'Audit xét thầu', btnText: '🔍 Bắt đầu đánh giá',
+    multiFile: true,
     fields: `
       <div class="form-group">
         <label class="form-label">Tên gói thầu *</label>
@@ -202,9 +120,38 @@ const SKILL_FORMS = {
           <option value="MUASAM">Mua sắm hàng hóa</option>
           <option value="KHAC">Khác</option>
         </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">📋 File HSMT (Hồ sơ mời thầu) *</label>
+        <div class="drop-zone" id="drop-zone-hsmt">
+          <span class="drop-icon">📋</span>
+          <span>Kéo thả HSMT vào đây</span>
+          <span class="drop-hint">Hỗ trợ: .pdf, .docx, .zip</span>
+        </div>
+        <input type="file" id="file-hsmt" hidden multiple>
+        <div id="file-list-hsmt" class="file-list"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">📦 File HSDT (Hồ sơ dự thầu) *</label>
+        <div class="drop-zone" id="drop-zone-hsdt">
+          <span class="drop-icon">📦</span>
+          <span>Kéo thả HSDT vào đây</span>
+          <span class="drop-hint">Hỗ trợ: .pdf, .zip, .rar, .7z</span>
+        </div>
+        <input type="file" id="file-hsdt" hidden multiple>
+        <div id="file-list-hsdt" class="file-list"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">📊 File Báo cáo mẫu (tuỳ chọn)</label>
+        <div class="drop-zone" id="drop-zone-report">
+          <span class="drop-icon">📊</span>
+          <span>Kéo thả file báo cáo mẫu (nếu có)</span>
+          <span class="drop-hint">Nếu bỏ trống → AI tự tạo báo cáo. Hỗ trợ: .xlsx, .xls, .docx</span>
+        </div>
+        <input type="file" id="file-report" hidden>
+        <div id="file-list-report" class="file-list"></div>
       </div>`,
-    fileLabel: 'File HSDT (ZIP) *', fileHint: 'Upload file ZIP chứa HSDT nhà thầu',
-    fileAccept: '.zip,.rar,.7z,.pdf'
+    fileLabel: '', fileHint: '', fileAccept: ''
   },
   'lap-pakt': {
     icon: '⚡', title: 'Lập PAKT', btnText: '📝 Bắt đầu lập PA',
@@ -353,6 +300,8 @@ const SKILL_FORMS = {
 function openSkillForm(skillId) {
   currentSkill = skillId;
   uploadedFiles = [];
+  // Reset multi-file stores
+  window._auditFiles = { hsmt: [], hsdt: [], report: [] };
   renderFileList();
   
   const config = SKILL_FORMS[skillId] || SKILL_FORMS['ppt-master'];
@@ -363,33 +312,128 @@ function openSkillForm(skillId) {
   
   // Render dynamic fields
   const body = $('#form-body');
-  body.innerHTML = config.fields + `
-    <div class="form-group">
-      <label class="form-label">${config.fileLabel}</label>
-      <div class="drop-zone" id="drop-zone">
-        <span class="drop-icon">📁</span>
-        <span>Nhấn để chọn file hoặc kéo thả vào đây</span>
-        <span class="drop-hint">${config.fileHint}</span>
-      </div>
-      <input type="file" id="file-input" hidden accept="${config.fileAccept}">
-      <div id="file-list" class="file-list"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Ghi chú (tuỳ chọn)</label>
-      <textarea class="form-textarea" id="input-notes" placeholder="Yêu cầu thêm..."></textarea>
-    </div>
-  `;
   
-  // Re-bind file upload listeners
-  const dropZone = $('#drop-zone');
-  const fileInput = $('#file-input');
-  dropZone.addEventListener('click', () => fileInput.click());
-  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
-  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
-  fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+  if (config.multiFile) {
+    // Skill có multi-file (audit) → fields đã chứa drop zones riêng
+    body.innerHTML = config.fields + `
+      <div class="form-group">
+        <label class="form-label">Ghi chú (tuỳ chọn)</label>
+        <textarea class="form-textarea" id="input-notes" placeholder="Yêu cầu thêm..."></textarea>
+      </div>
+    `;
+    // Bind 3 drop zones
+    bindDropZone('drop-zone-hsmt', 'file-hsmt', 'file-list-hsmt', 'hsmt');
+    bindDropZone('drop-zone-hsdt', 'file-hsdt', 'file-list-hsdt', 'hsdt');
+    bindDropZone('drop-zone-report', 'file-report', 'file-list-report', 'report');
+  } else {
+    body.innerHTML = config.fields + `
+      <div class="form-group">
+        <label class="form-label">${config.fileLabel}</label>
+        <div class="drop-zone" id="drop-zone">
+          <span class="drop-icon">📁</span>
+          <span>Nhấn để chọn file hoặc kéo thả vào đây</span>
+          <span class="drop-hint">${config.fileHint}</span>
+        </div>
+        <input type="file" id="file-input" hidden accept="${config.fileAccept}">
+        <div id="file-list" class="file-list"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ghi chú (tuỳ chọn)</label>
+        <textarea class="form-textarea" id="input-notes" placeholder="Yêu cầu thêm..."></textarea>
+      </div>
+    `;
+    // Bind single drop zone
+    const dropZone = $('#drop-zone');
+    const fileInput = $('#file-input');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+  }
   
   showView('form');
+}
+
+// Bind a drop zone to a specific file category
+function bindDropZone(zoneId, inputId, listId, category) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  console.log(`[DEBUG] bindDropZone: zone=${zoneId}`, !!zone, `input=${inputId}`, !!input);
+  if (!zone || !input) {
+    console.error(`[DEBUG] MISSING: zone=${!!zone} input=${!!input}`);
+    return;
+  }
+  zone.addEventListener('click', (e) => {
+    // Ngăn click trên button remove bên trong
+    if (e.target.closest('.file-remove')) return;
+    console.log(`[DEBUG] Click zone: ${zoneId}`);
+    input.click();
+  });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    console.log(`[DEBUG] Drop on: ${zoneId}, files:`, e.dataTransfer.files.length);
+    handleFilesCategory(e.dataTransfer.files, category, listId);
+  });
+  input.addEventListener('change', () => {
+    console.log(`[DEBUG] File change on: ${inputId}, files:`, input.files.length);
+    toast(`Đang upload ${input.files.length} file...`, 'success');
+    handleFilesCategory(input.files, category, listId);
+  });
+}
+
+async function handleFilesCategory(fileList, category, listId) {
+  console.log(`[DEBUG] handleFilesCategory: ${category}, files:`, fileList.length);
+  for (const file of fileList) {
+    console.log(`[DEBUG] Uploading: ${file.name} (${(file.size/1024/1024).toFixed(1)}MB)`);
+    toast(`⏳ Đang upload: ${file.name}...`);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await fetch(`${API}/api/upload`, { method: 'POST', body: formData });
+      console.log(`[DEBUG] Upload response:`, res.status);
+      const data = await res.json();
+      console.log(`[DEBUG] Upload data:`, data);
+      if (data.filename) {
+        const entry = { name: file.name, serverName: data.filename, category };
+        window._auditFiles[category].push(entry);
+        uploadedFiles.push(entry);
+        toast(`✅ Upload OK: ${file.name}`, 'success');
+      } else if (data.error) {
+        toast(`❌ ${data.error}`, 'error');
+      }
+    } catch (err) {
+      console.error(`[DEBUG] Upload error:`, err);
+      toast(`❌ Lỗi upload: ${err.message}`, 'error');
+    }
+  }
+  renderCategoryFileList(category, listId);
+}
+
+function renderCategoryFileList(category, listId) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  const files = window._auditFiles[category] || [];
+  console.log(`[DEBUG] renderCategoryFileList: ${category}, count:`, files.length);
+  if (files.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = files.map((f, i) => `
+    <div class="file-item">
+      <span class="file-name">📎 ${f.name}</span>
+      <button class="file-remove" data-cat="${category}" data-idx="${i}" data-list="${listId}">✕</button>
+    </div>
+  `).join('');
+  list.querySelectorAll('.file-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cat = btn.dataset.cat;
+      const idx = +btn.dataset.idx;
+      window._auditFiles[cat].splice(idx, 1);
+      uploadedFiles = uploadedFiles.filter(f => f !== window._auditFiles[cat][idx]);
+      renderCategoryFileList(cat, btn.dataset.list);
+    });
+  });
 }
 
 // ── File Handling ───────────────────────
@@ -429,6 +473,10 @@ async function submitTask() {
   btn.disabled = true;
   btn.textContent = '⏳ Đang gửi...';
 
+  console.log('[DEBUG] submitTask called, skill:', currentSkill, 'name:', name);
+  console.log('[DEBUG] uploadedFiles:', uploadedFiles.length, uploadedFiles);
+  console.log('[DEBUG] _auditFiles:', window._auditFiles);
+
   // Build params theo skill
   let params = { name, notes: ($('#input-notes') || {}).value || '' };
   
@@ -438,6 +486,13 @@ async function submitTask() {
   } else if (currentSkill === 'audit-xet-thau') {
     params.packageName = name;
     params.packageType = ($('#input-packageType') || {}).value || 'auto';
+    // Phân loại file theo category
+    params.fileCategories = {
+      hsmt: (window._auditFiles?.hsmt || []).map(f => f.serverName),
+      hsdt: (window._auditFiles?.hsdt || []).map(f => f.serverName),
+      report: (window._auditFiles?.report || []).map(f => f.serverName)
+    };
+    params.autoReport = (window._auditFiles?.report || []).length === 0;
   } else if (currentSkill === 'lap-pakt') {
     params.tenPA = name;
     params.loaiPA = ($('#input-loaiPA') || {}).value || 'auto';
@@ -458,27 +513,35 @@ async function submitTask() {
     params.phongCach = ($('#input-phongCach') || {}).value || 'evn';
   }
 
+  const payload = {
+    skillId: currentSkill,
+    params,
+    fileNames: uploadedFiles.map(f => f.serverName)
+  };
+  console.log('[DEBUG] Sending task:', JSON.stringify(payload).substring(0, 500));
+  toast('⏳ Đang gửi tác vụ...', 'success');
+
   try {
     const res = await fetch(`${API}/api/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        skillId: currentSkill,
-        params,
-        fileNames: uploadedFiles.map(f => f.serverName)
-      })
+      body: JSON.stringify(payload)
     });
 
+    console.log('[DEBUG] Task response status:', res.status);
     const data = await res.json();
+    console.log('[DEBUG] Task response data:', data);
     if (data.ok) {
       currentTaskId = data.taskId;
+      toast(`✅ Task tạo OK: ${data.taskId}`, 'success');
       showView('progress');
       startPolling();
     } else {
       toast(data.error || 'Lỗi tạo tác vụ', 'error');
     }
   } catch (err) {
-    toast(`Lỗi: ${err.message}`, 'error');
+    console.error('[DEBUG] Task submit error:', err);
+    toast(`❌ Lỗi: ${err.message}`, 'error');
   }
 
   btn.disabled = false;
